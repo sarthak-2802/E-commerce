@@ -1,64 +1,86 @@
-import {useEffect, useState} from "react";
-import api from "../api/axiosInstance";
-import {Link} from "react-router";
 
-export default function ProductList(){
-    const [products, setProducts] = useState([]);
+import { useState, useEffect } from 'react';
+import api from "../api/axios";
+import { useNavigate, useParams } from "react-router";
 
-    const loadProducts = async() => {
-        try{
+export default function EditProduct() {
+    const { id } = useParams();
+    const navigate = useNavigate();
 
-            const response = await api.get("/products");
-            setProducts(response.data); 
-        } catch(err){
-            console.error("error loading products", err);
+    const [form, setForm] = useState({
+        title: "",
+        description: "",
+        category: "",
+        image: "",
+        price: 0,
+        stock: 0
+    });
+
+    const allowedFields = [
+        "title", "description", "category",
+        "image", "price", "stock"
+    ];
+
+    const loadProduct = async () => {
+        try {
+            const res = await api.get("/products");
+            const product = res.data.products.find(p => p._id === id);
+
+            if (product) {
+                setForm(product);
+            }
+        } catch (error) {
+            console.error("Error loading product", error);
         }
     };
-    const deleteProduct = async(id) => {
-        try{
-            await api.delete(`/products/${id}`); 
-            setProducts(products.filter(product => product._id !== id));
-        } catch(err){
-            console.error("error deleting product", err);
-        }
+
     useEffect(() => {
-        loadProducts(); 
-    }, []);
+        loadProduct();
+    }, [id]);
+
+    const handleChange = (e) => {
+        setForm({
+            ...form,
+            [e.target.name]: e.target.value
+        });
+    };
+
+    const handleSubmit = async (e) => {
+        e.preventDefault();
+
+        try {
+            await api.put(`/products/update/${id}`, form);
+            alert("Product updated successfully");
+            navigate("/admin/products");
+        } catch (error) {
+            console.error("Error updating product", error);
+        }
+    };
+
     return (
-        <div className="max-w-4xl mx-auto mt-10">
-            <div className="flex justify-between items-center mb-5">
-                <h2 className="text-2xl font-bold">Product List</h2>
-                <Link to="/admin/products/add" className="bg-blue-500 text-white p-2 rounded hover:bg-blue-600">
-                Add Product</Link>
-            </div>
-            <table className="w-full border-collapse border border-gray-300">
-                <thead>
-                    <tr className="bg-gray-200">
-                        
-                        <th className="border border-gray-200 px-4 py-2">Title</th> 
-                        <th className="border border-gray-200 px-4 py-2">Price</th>
-                        <th className="border border-gray-200 px-4 py-2">Stock</th>
-                        <th className="border border-gray-200 px-4 py-2">Actions</th>
-                        </tr>
-                </thead>
-                <tbody>
-                    {products.map((product) => (
-                        <tr key={product._id} className="text-center">
-                            <td className="border border-gray-200 px-4 py-2">{product.title}</td>
-                            <td className="border border-gray-200 px-4 py-2">{product.price}</td>
-                            <td className="border border-gray-200 px-4 py-2">{product.stock}</td>
-                            <td className ="border border-gray-200 px-4 py-2">
-                                <Link to={`/admin/products/edit/${product._id}`} className="bg-yellow-500 text-white p-1 rounded hover:bg-yellow-600 mr-2">
-                                    Edit</Link>
+        <div className="max-w-4xl mx-auto mt-10 bg-white p-5 rounded shadow">
+            <h2 className="text-2xl font-bold mb-5">Edit Product</h2>
 
-                                <button onClick={() => deleteProduct(product._id)} className="bg-red-500 text-white p-1 rounded hover:bg-red-600">
-                                    Delete</button>
-                            </td>
-                        </tr>
-                    ))}
-                </tbody>
-            </table>
+            <form onSubmit={handleSubmit} className="space-y-4">
+                {allowedFields.map((key) => (
+                    <input
+                        key={key}
+                        type={key === "price" || key === "stock" ? "number" : "text"}
+                        name={key}
+                        value={form[key] ?? ""}
+                        onChange={handleChange}
+                        placeholder={key}
+                        className="w-full p-2 border border-gray-300 rounded"
+                    />
+                ))}
 
+                <button
+                    type="submit"
+                    className="w-full bg-blue-500 text-white p-2 rounded hover:bg-blue-600"
+                >
+                    Update Product
+                </button>
+            </form>
         </div>
-    )
+    );
 }
